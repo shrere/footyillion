@@ -8,7 +8,7 @@ const KICKS={
  10: {run:600, fly:1700, name:"TAP-IN",       color:"#ffffff"},
  30: {run:700, fly:750,  name:"CLEAN FINISH", color:"#ffe27a"},
  60: {run:850, fly:430,  name:"SCREAMER!",    color:"#ffb74d"},
- 85: {run:900, fly:850,  name:"TOP BINS!",    color:"#8dffa0"},
+ 85: {run:900, fly:850,  name:"WORLDIE!",    color:"#8dffa0"},
  100:{run:1300,fly:1500, name:"FOOTYILLION!", color:"#ffd54a"}
 };
 const FONT={A:"25755",B:"65656",C:"34443",D:"65556",E:"74647",F:"74644",G:"34553",H:"55755",I:"72227",J:"11152",K:"55655",L:"44447",M:"57755",N:"65555",O:"25552",P:"65644",Q:"25563",R:"65655",S:"34216",T:"72222",U:"55557",V:"55552",X:"55255",Y:"55222",Z:"71247",
