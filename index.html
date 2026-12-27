@@ -223,7 +223,7 @@ function play(){
 function reveal(i){
  const q=QS[i],r=state.results[i],last=i===QS.length-1;
  const rare=r.pts===100?[]:[10,30,60,85].map(p=>q.a.slice(0,q.k).filter(a=>a[1]===p&&a[0]!==r.name).pop()).filter(Boolean); // one well-known player per tier
- const next=el("button",{on:{click:play}},last?"See full time score":"Next prompt");
+ const next=el("button",{on:{click:play}},last?"See full time score":"Next kick");
  screen(dots(-1),el("div",{class:"tag"},q.q),
   el("div",{class:"card pending",style:"margin-top:14px","aria-live":"polite"},
    el("div",{class:"sticker"},el("div",{class:"face t"+r.pts},el("div",{class:"rank"},"+"+r.pts+" ★ "+TIERS[r.pts][0]),shirt(r.name,r.pts),el("div",{class:"who display"},r.name||"No answer"))),
