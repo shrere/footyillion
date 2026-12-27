@@ -66,6 +66,10 @@ summary{cursor:pointer;display:flex;justify-content:space-between;gap:12px}
 summary b{color:var(--peach);white-space:nowrap}
 .all{columns:2 180px;list-style:none;margin-top:10px;font-size:14px;max-height:320px;overflow:auto}
 .all li.mine{color:var(--peach);font-weight:700}
+#screen a{color:var(--peach)}
+.past{margin-top:22px}
+.past ul{list-style:none;margin-top:8px;max-height:280px;overflow:auto}
+.past a{display:flex;justify-content:space-between;padding:8px 2px;text-decoration:none}
 footer{font-size:12px;background:#152b1b;padding:14px 20px;color:#cfd8cd}
 footer a{color:inherit}
 footer details{border:0;padding:6px 0 0}
@@ -103,7 +107,8 @@ const latest=Math.max(1,Math.round((today-START)/864e5)+1);
 const asked=+new URLSearchParams(location.search).get("day");
 const num=asked>=1&&asked<=latest?Math.floor(asked):latest;
 const QS=window.DAYS[(num-1)%window.DAYS.length];
-const KEY="footyillion-v2-"+num; // bump the version whenever a day's prompts change
+const keyFor=n=>"footyillion-v3-"+n; // bump the version whenever prompts or scoring change
+const KEY=keyFor(num);
 let state={results:[],deadline:0,started:false};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.results))state=s;}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}};
@@ -128,10 +133,12 @@ function near(a,b){
  return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
 }
 function surnames(n){const t=norm(n).split(" "),out=[];for(let i=1;i<t.length;i++){const s=t.slice(i).join(" ");if(s.length>=3&&!["jr","junior","filho","neto"].includes(s))out.push(s);}return out;}
-// answers are ordered from most to least famous, so a shared surname resolves to the best known player
-function match(input,answers){
+// answers are ordered from most to least famous and the first `known` are the well-known ones,
+// so a shared name always resolves to the best known player
+function match(input,answers,known=0){
  const x=norm(input);if(x.length<2)return -1;
- const tests=[a=>norm(a[0])===x,a=>a[2].some(n=>norm(n)===x),a=>surnames(a[0]).includes(x),a=>x.length>=6&&[norm(a[0]),...surnames(a[0])].some(n=>n.length>=6&&near(n,x))];
+ const firstName=(a,i)=>{const t=norm(a[0]).split(" ");return i<known&&t.length>1&&t[0]===x&&x.length>=3&&!["van","von","der","den","del","dos","das","the"].includes(x);};
+ const tests=[a=>norm(a[0])===x,a=>a[2].some(n=>norm(n)===x)||surnames(a[0]).includes(x),firstName,a=>x.length>=6&&[norm(a[0]),...surnames(a[0])].some(n=>n.length>=6&&near(n,x))];
  for(const t of tests){const i=answers.findIndex(t);if(i>=0)return i;}
  return -1;
 }
@@ -140,13 +147,28 @@ let tick=null;
 const screen=(...kids)=>{clearInterval(tick);$("#screen").replaceChildren(...kids);};
 const dots=cur=>el("div",{class:"dots"},...QS.map((q,i)=>{const r=state.results[i];return el("i",{class:r?(r.pts?"hit":"miss"):i===cur?"now":""});}));
 
+function saved(n){try{const s=JSON.parse(localStorage.getItem(keyFor(n)));return s&&Array.isArray(s.results)?s.results:[];}catch(e){return [];}}
+function pastRounds(){
+ const rows=[];
+ for(let n=latest;n>=Math.max(1,latest-29);n--){
+  if(n===num)continue;
+  const r=saved(n),score=r.reduce((t,x)=>t+x.pts,0);
+  rows.push(el("li",null,el("a",{href:n===latest?"?":"?day="+n},el("span",null,n===latest?"Today's round":"Daily #"+n),el("b",null,r.length>=7?score+"/700":r.length?"Resume":"Play"))));
+ }
+ if(!rows.length)return el("p",{class:"tag",style:"margin-top:22px"},"Past rounds open from tomorrow.");
+ const box=el("details",{class:"past"},el("summary",null,el("span",null,"Past rounds")),el("ul",null,...rows));
+ box.open=num!==latest;
+ return box;
+}
+
 function home(){
  screen(el("h1",null,"Name the player nobody else will"),
   el("p",{class:"lead"},"Seven prompts, "+SECONDS+" seconds each. The rarer your answer, the more you score."),
   el("hr"),
   el("ul",{class:"tiers"},...[10,30,60,85,100].map(p=>el("li",null,el("b",null,String(p)),TIERS[p][1]+" "+TIERS[p][0]))),
   el("p",{class:"tag"},"Every prompt is about one or two of 17 giant clubs. Surnames work, but a shared surname counts as the most famous player."),
-  el("p",{style:"margin-top:20px"},el("button",{on:{click:()=>{state.started=true;save();showPitch();play();window.scrollTo(0,0);}}},"Kick off")));
+  el("p",{style:"margin-top:20px"},el("button",{on:{click:()=>{state.started=true;save();showPitch();play();window.scrollTo(0,0);}}},"Kick off")),
+  latest>1?pastRounds():null);
 }
 
 function play(){
@@ -158,7 +180,7 @@ function play(){
  const input=el("input",{type:"text",placeholder:"Type a player's name",autocomplete:"off",autocorrect:"off",spellcheck:"false","aria-label":"Your answer"});
  const msg=el("div",{class:"msg","aria-live":"polite"});
  const finish=(idx)=>{if(state.results.length!==i)return;state.results.push(idx<0?{pts:0,name:null}:{pts:q.a[idx][1],name:q.a[idx][0]});state.deadline=0;save();reveal(i);};
- const form=el("form",{on:{submit:e=>{e.preventDefault();if(Date.now()>state.deadline)return finish(-1);const k=match(input.value,q.a);if(k>=0)return finish(k);if(input.value.trim()){msg.textContent="“"+input.value.trim()+"” isn't on our list. Try another.";input.select();}}}},input,el("button",{type:"submit"},"Shoot"));
+ const form=el("form",{on:{submit:e=>{e.preventDefault();if(Date.now()>state.deadline)return finish(-1);const k=match(input.value,q.a,q.k);if(k>=0)return finish(k);if(input.value.trim()){msg.textContent="“"+input.value.trim()+"” isn't on our list. Try another.";input.select();}}}},input,el("button",{type:"submit"},"Shoot"));
  screen(dots(i),el("div",{class:"tag"},q.tag+" · "+(i+1)+" of "+QS.length),el("h2",null,q.q),clock,form,msg,
   el("button",{class:"ghost",type:"button",on:{click:()=>finish(-1)}},"Skip"));
  const update=()=>{const left=Math.max(0,state.deadline-Date.now());fill.style.width=(left/SECONDS/10)+"%";secs.textContent=Math.ceil(left/1000);clock.classList.toggle("low",left<8000);if(!left)finish(-1);};
@@ -170,7 +192,7 @@ function play(){
 
 function reveal(i){
  const q=QS[i],r=state.results[i],last=i===QS.length-1;
- const rare=q.a.filter(a=>a[0]!==r.name).slice(-3).reverse().map(a=>a[0]).join(", ");
+ const rare=q.a.slice(0,q.k).filter(a=>a[0]!==r.name).slice(-3).reverse().map(a=>a[0]).join(", "); // rarest of the well-known
  const next=el("button",{on:{click:play}},last?"See full time score":"Next prompt");
  screen(dots(-1),el("div",{class:"tag"},q.q),
   el("div",{class:"card pending",style:"margin-top:14px","aria-live":"polite"},el("div",{class:"pts display"},"+"+r.pts),el("div",{class:"who display"},r.name||"No answer"),el("div",null,TIERS[r.pts][1]+" "+TIERS[r.pts][0]),el("p",{style:"margin-top:12px"},"Deep cuts you could have said: "+rare)),
@@ -186,11 +208,12 @@ function summary(){
  showPhotos();
  const total=state.results.reduce((s,r)=>s+r.pts,0),squares=state.results.map(r=>TIERS[r.pts][1]).join("");
  const url=location.href.split(/[?#]/)[0];
- const text="Footyillion #"+num+": "+total+"/700\n"+squares+"\n"+url;
+ const text="Footyillion #"+num+": "+total+"/700\n"+squares+"\n"+url+(num===latest?"":"?day="+num);
  const copy=el("button",{on:{click:()=>{const ok=()=>copy.textContent="Copied. Paste it in the chat";const no=()=>window.prompt("Copy your result:",text);navigator.clipboard?navigator.clipboard.writeText(text).then(ok,no):no();}}},"Copy my result");
- screen(el("div",{class:"tag"},"Full time"),el("div",{class:"score display"},String(total)),el("p",{class:"lead"},"out of 700"),el("div",{class:"squares"},squares),copy,el("p",{style:"margin:14px 0 22px"},"Next round arrives at midnight."),
+ screen(el("div",{class:"tag"},"Full time"),el("div",{class:"score display"},String(total)),el("p",{class:"lead"},"out of 700"),el("div",{class:"squares"},squares),copy,el("p",{style:"margin:14px 0 22px"},num===latest?"Next round arrives at midnight.":el("a",{href:"?"},"Back to today's round")),
   ...QS.map((q,i)=>{const r=state.results[i];return el("details",null,el("summary",null,el("span",null,q.q,el("br"),el("small",null,"You: "+(r.name||"no answer"))),el("b",null,"+"+r.pts)),
-   el("ul",{class:"all"},...q.a.slice().reverse().map(a=>el("li",{class:a[0]===r.name?"mine":""},a[1]+" · "+a[0]))));}));
+   el("ul",{class:"all"},...q.a.slice().reverse().map(a=>el("li",{class:a[0]===r.name?"mine":""},a[1]+" · "+a[0]))));}),
+  pastRounds());
 }
 
 state.results.length>=QS.length?summary():state.started?play():home();
