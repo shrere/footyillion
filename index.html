@@ -195,7 +195,7 @@ function reveal(i){
  const rare=q.a.slice(0,q.k).filter(a=>a[0]!==r.name).slice(-3).reverse().map(a=>a[0]).join(", "); // rarest of the well-known
  const next=el("button",{on:{click:play}},last?"See full time score":"Next prompt");
  screen(dots(-1),el("div",{class:"tag"},q.q),
-  el("div",{class:"card pending",style:"margin-top:14px","aria-live":"polite"},el("div",{class:"pts display"},"+"+r.pts),el("div",{class:"who display"},r.name||"No answer"),el("div",null,TIERS[r.pts][1]+" "+TIERS[r.pts][0]),el("p",{style:"margin-top:12px"},"Deep cuts you could have said: "+rare)),
+  el("div",{class:"card pending",style:"margin-top:14px","aria-live":"polite"},el("div",{class:"pts display"},"+"+r.pts),el("div",{class:"who display"},r.name||"No answer"),el("div",null,TIERS[r.pts][1]+" "+TIERS[r.pts][0]),el("p",{style:"margin-top:12px"},"Worldies you could have said: "+rare)),
   next);
  const card=$(".card"),land=()=>card.classList.remove("pending");
  showPitch(true);Pitch.kick(r.pts,scores(),land);
