@@ -5,14 +5,14 @@ const W=240, CX=120, HALF=82, GOAL_H=56, TICKS=25; // TICKS matches the seconds 
 // run-up, ball flight, and what happens after, in ms
 const KICKS={
  0:  {run:800, fly:1300, name:"WHIFF!",       color:"#ff8a65"},
- 10: {run:600, fly:1700, name:"TAP-IN",       color:"#ffffff"},
+ 10: {run:600, fly:2300, name:"TAP-IN",       color:"#ffffff"},
  30: {run:700, fly:750,  name:"CLEAN FINISH", color:"#ffe27a"},
  60: {run:850, fly:430,  name:"SCREAMER!",    color:"#ffb74d"},
  85: {run:900, fly:850,  name:"WORLDIE!",    color:"#8dffa0"},
  100:{run:1300,fly:1500, name:"FOOTYILLION!", color:"#ffd54a"}
 };
 const FONT={A:"25755",B:"65656",C:"34443",D:"65556",E:"74647",F:"74644",G:"34553",H:"55755",I:"72227",J:"11152",K:"55655",L:"44447",M:"57755",N:"65555",O:"25552",P:"65644",Q:"25563",R:"65655",S:"34216",T:"72222",U:"55557",V:"55552",X:"55255",Y:"55222",Z:"71247",
- "0":"75557","1":"26227","2":"61247","3":"61216","4":"55711","5":"74616","6":"34757","7":"71222","8":"75757","9":"75716","!":"22202","+":"02720","-":"00700"};
+ "0":"75557","1":"26227","2":"61247","3":"61216","4":"55711","5":"74616","6":"34757","7":"71222","8":"75757","9":"75716","?":"61202","!":"22202","+":"02720","-":"00700"};
 
 let cv,g,H=150,raf=0,started=0,kickAt=0,pts=null,side=1,results=[],timeLeft=null,impactCb=null,revealAt=0,frozen=false;
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v;
@@ -140,7 +140,7 @@ function flight(p,f,L){
  const from=[CX,L.spot], u=clamp(f/KICKS[p].fly);
  const corner=CX+side*(HALF-8);
  if(p===10){
-  const v=1-(1-u)**2.2, post=CX+side*(HALF-4);
+  const v=1-(1-u)**1.5, post=CX+side*(HALF-4);
   let x=lerp(from[0],post,clamp(v/.86)), y=lerp(from[1],L.goalLine+1,clamp(v/.86));
   if(v>.86){const w=(v-.86)/.14;x=post-side*w*5;y=L.goalLine+1-w*5;}
   return {x,y:y-Math.abs(Math.sin(v*16))*2.5*(1-v),r:lerp(4,3,v),inside:v>.93,hit:[x,y]};
@@ -209,12 +209,26 @@ function keeper(p,t,L){
  const ready={lk:[-7,11],lf:[-8,21],rk:[7,11],rf:[8,21],lh:[-15,-12],rh:[15,-12]};
  if(p===null||t<K.run){figure(CX+Math.round(Math.sin(t/330)*4),base+(Math.sin(t/165)>0?1:0),.82,0,ready,KEEPER);return;}
  const a=t-K.run;
+ if(p===10){
+  const bait=ease(clamp((a-200)/900))*13*side;      // shuffles across, has it covered
+  const u=clamp((a-1400)/380), e=ease(u), down=a-1780;
+  const x=CX+bait-side*66*e;
+  const y=base-Math.sin(u*Math.PI)*16+e*5+(u===0&&a>200?(Math.sin(a/90)>0?1:0):0);
+  const kick=down>0&&down<1400?Math.sin(a/70)*6:0;  // legs flailing after the faceplant
+  const plant={lk:[-9,9],lf:[-15+kick,17],rk:[9,9],rf:[15+kick,17],lh:[-13,-30],rh:[13,-30]};
+  figure(x,y,.82,-side*e*2.15,mix(ready,plant,e),KEEPER);
+  if(down>0){
+   if(down<400)for(let i=0;i<10;i++)disc(x-side*(12+(i-5)*4*(1+down/300)),L.goalLine-2-rnd(i)*down/45,Math.max(1,3-down/170),"#d8cfae");
+   if(down>250)text("OOPS!",x,L.top+10,"#ffe27a",2,"#1b1d22");
+  }
+  return;
+ }
  if(p===0){const hop=a>700?Math.abs(Math.sin(a/110))*3:0;figure(CX,base-hop,.82,0,a>700?{...ready,lh:[-6,-4],rh:[6,-4]}:ready,KEEPER);
   if(a>900&&Math.floor(a/220)%2)text("HA HA",CX+22,L.top+16,"#fff",1,"#1b1d22");return;}
- const dir=p===10?-side:side;                       // fooled completely by the toe poke
- const reach={10:40,30:28,60:26,85:32,100:36}[p];
- const dur={10:500,30:520,60:380,85:620,100:900}[p];
- const u=ease(clamp((a-(p===10?150:100))/dur));
+ const dir=side;
+ const reach={30:28,60:26,85:32,100:36}[p];
+ const dur={30:520,60:380,85:620,100:900}[p];
+ const u=ease(clamp((a-100)/dur));
  const high=p>=85?30:p===60?14:-6;
  const land=clamp((a-dur-200)/300);
  const x=CX+dir*reach*u, y=base-(high*Math.sin(u*Math.PI/2))*(1-land)+land*10*u;
