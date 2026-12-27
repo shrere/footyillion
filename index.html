@@ -29,6 +29,10 @@ main>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .wall{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:minmax(150px,1fr);gap:3px;background:var(--pitch);align-self:start;position:sticky;top:0;height:calc(100vh - 50px)}
 figure{position:relative;overflow:hidden;min-height:0}
 figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.wall canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:crisp-edges;image-rendering:pixelated;display:none;z-index:2}
+.wall.playing canvas{display:block}
+.card{transition:opacity .25s}
+.card.pending{opacity:0}
 figcaption{position:absolute;left:0;bottom:0;background:var(--pitch);padding:2px 10px;font:800 17px "Big Shoulders Display",sans-serif}
 h1{font-size:clamp(56px,7vw,92px);margin-bottom:14px}
 .lead{font-size:18px;max-width:40ch}
@@ -69,6 +73,8 @@ footer details{border:0;padding:6px 0 0}
  .wrap{display:flex;flex-direction:column;min-width:0;width:100vw;max-width:100%}
  .wall{order:-1;position:static;height:auto;display:flex;overflow-x:auto;min-width:0;max-width:100vw}
  .wall figure{flex:0 0 118px;height:140px}
+ .wall{position:relative}
+ .wall.playing{height:min(62.5vw,340px);flex:none;overflow:hidden}
  figcaption{font-size:13px;padding:1px 6px}
  main{padding:24px 18px}
 }
@@ -86,6 +92,7 @@ footer details{border:0;padding:6px 0 0}
 <footer>Fan-made game, not affiliated with any player or club. Player data from <a href="https://www.wikidata.org">Wikidata</a> can have gaps.<details><summary>Photo credits</summary><ul id="credits"></ul></details></footer>
 <script src="data.js"></script>
 <script src="photos/photos.js"></script>
+<script src="pitch.js"></script>
 <script>
 const SECONDS=25, START=new Date(2026,11,26);
 const TIERS={10:["Tap-in","🟫"],30:["Clean finish","🟨"],60:["Screamer","🟧"],85:["Worldie","🟩"],100:["Footyillion","🏆"],0:["Miss","⬛"]};
@@ -106,6 +113,12 @@ for(const p of window.PHOTOS||[]){
  $("#wall").append(el("figure",null,el("img",{src:"photos/"+p.file,alt:p.name}),el("figcaption",null,p.name)));
  $("#credits").append(el("li",null,p.name+": photo by "+(p.author||"unknown")+", ",el("a",{href:p.licenseUrl||p.source},p.license),", cropped to fit (",el("a",{href:p.source},"source"),")"));
 }
+
+const canvas=el("canvas",{role:"img","aria-label":"Pixel art penalty shootout"});
+$("#wall").append(canvas);
+const scores=()=>state.results.map(r=>r.pts);
+function showPitch(instant){$("#wall").classList.add("playing");Pitch.show(canvas,instant);}
+function showPhotos(){$("#wall").classList.remove("playing");Pitch.hide();}
 
 const SPECIAL={"ø":"o","đ":"d","ð":"d","ł":"l","ß":"ss","æ":"ae","œ":"oe","þ":"th","ı":"i"};
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[øđðłßæœþı]/g,c=>SPECIAL[c]).replace(/['’.]/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
@@ -133,7 +146,7 @@ function home(){
   el("hr"),
   el("ul",{class:"tiers"},...[10,30,60,85,100].map(p=>el("li",null,el("b",null,String(p)),TIERS[p][1]+" "+TIERS[p][0]))),
   el("p",{class:"tag"},"Men's players from 30 big European clubs. Surnames work, but a shared surname counts as the most famous player."),
-  el("p",{style:"margin-top:20px"},el("button",{on:{click:()=>{state.started=true;save();play();}}},"Kick off")));
+  el("p",{style:"margin-top:20px"},el("button",{on:{click:()=>{state.started=true;save();showPitch();play();window.scrollTo(0,0);}}},"Kick off")));
 }
 
 function play(){
@@ -149,6 +162,8 @@ function play(){
  screen(dots(i),el("div",{class:"tag"},q.tag+" · "+(i+1)+" of "+QS.length),el("h2",null,q.q),clock,form,msg,
   el("button",{class:"ghost",type:"button",on:{click:()=>finish(-1)}},"Skip"));
  const update=()=>{const left=Math.max(0,state.deadline-Date.now());fill.style.width=(left/SECONDS/10)+"%";secs.textContent=Math.ceil(left/1000);clock.classList.toggle("low",left<8000);if(!left)finish(-1);};
+ showPitch(true);
+ Pitch.ready(scores(),()=>Math.max(0,state.deadline-Date.now())/(SECONDS*1000));
  tick=setInterval(update,100);update();
  if(state.results.length===i)input.focus();
 }
@@ -158,12 +173,17 @@ function reveal(i){
  const rare=q.a.filter(a=>a[0]!==r.name).slice(-3).reverse().map(a=>a[0]).join(", ");
  const next=el("button",{on:{click:play}},last?"See full time score":"Next prompt");
  screen(dots(-1),el("div",{class:"tag"},q.q),
-  el("div",{class:"card",style:"margin-top:14px"},el("div",{class:"pts display"},"+"+r.pts),el("div",{class:"who display"},r.name||"No answer"),el("div",null,TIERS[r.pts][1]+" "+TIERS[r.pts][0]),el("p",{style:"margin-top:12px"},"Deep cuts you could have said: "+rare)),
+  el("div",{class:"card pending",style:"margin-top:14px","aria-live":"polite"},el("div",{class:"pts display"},"+"+r.pts),el("div",{class:"who display"},r.name||"No answer"),el("div",null,TIERS[r.pts][1]+" "+TIERS[r.pts][0]),el("p",{style:"margin-top:12px"},"Deep cuts you could have said: "+rare)),
   next);
- setTimeout(()=>next.isConnected&&next.focus(),350);
+ const card=$(".card"),land=()=>card.classList.remove("pending");
+ showPitch(true);Pitch.kick(r.pts,scores(),land);
+ setTimeout(land,4000); // in case the animation is paused in a background tab
+ if(matchMedia("(max-width:820px)").matches)window.scrollTo({top:0,behavior:"smooth"});
+ setTimeout(()=>next.isConnected&&next.focus({preventScroll:true}),350);
 }
 
 function summary(){
+ showPhotos();
  const total=state.results.reduce((s,r)=>s+r.pts,0),squares=state.results.map(r=>TIERS[r.pts][1]).join("");
  const url=location.href.split(/[?#]/)[0];
  const text="Footyillion #"+num+": "+total+"/700\n"+squares+"\n"+url;
