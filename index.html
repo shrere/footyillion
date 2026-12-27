@@ -222,12 +222,12 @@ function play(){
 
 function reveal(i){
  const q=QS[i],r=state.results[i],last=i===QS.length-1;
- const rare=q.a.slice(0,q.k).filter(a=>a[0]!==r.name).slice(-3).reverse(); // rarest of the well-known
+ const rare=q.a.slice(0,q.k).filter(a=>a[1]===85&&a[0]!==r.name).slice(-3).reverse(); // Worldies among the well-known
  const next=el("button",{on:{click:play}},last?"See full time score":"Next prompt");
  screen(dots(-1),el("div",{class:"tag"},q.q),
   el("div",{class:"card pending",style:"margin-top:14px","aria-live":"polite"},
    el("div",{class:"sticker"},el("div",{class:"face t"+r.pts},el("div",{class:"rank"},"+"+r.pts+" ★ "+TIERS[r.pts][0]),shirt(r.name,r.pts),el("div",{class:"who display"},r.name||"No answer"))),
-   el("h3",null,"Worldies you could have said"),
+   rare.length?el("h3",null,"Worldies you could have said"):null,
    el("ul",{class:"slots"},...rare.map(a=>el("li",null,a[0],el("small",null,"+"+a[1]))))),
   next);
  const card=$(".card"),land=()=>card.classList.remove("pending");
