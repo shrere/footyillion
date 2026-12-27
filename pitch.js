@@ -1,7 +1,7 @@
 // Pixel-art penalty kick scene. Everything is drawn at 240px wide and scaled up with hard edges.
 // Each frame is computed from the time since the kick started, so any moment can be redrawn exactly.
 (function(){
-const W=240, CX=120, HALF=82, GOAL_H=56;
+const W=240, CX=120, HALF=82, GOAL_H=56, TICKS=25; // TICKS matches the seconds per prompt
 // run-up, ball flight, and what happens after, in ms
 const KICKS={
  0:  {run:800, fly:1300, name:"WHIFF!",       color:"#ff8a65"},
@@ -229,12 +229,11 @@ function hud(p,t,L){
  rect(25,4,28,11,"#d8dbe0");text(String(shown.reduce((s,r)=>s+r,0)),39,7,"#141c30");
  rect(5,15,106,8,"#fff");
  for(let i=0;i<7;i++){const r=shown[i];rect(12+i*14,17,4,4,r===undefined?"#b6bcc5":r===100?"#f0b400":r?"#2fbf4a":"#d23b30");}
- // power bar doubles as the shot clock
- rect(W-90,H-13,84,10,"rgba(10,14,20,.55)");
- const left=p===null&&timeLeft?timeLeft():1;
- text("CLOCK",W-74,H-10,"#e8ecef");
- const colors=["#d7261e","#ef6c1a","#f4c21a","#c6dd2a","#47c23f"];
- for(let i=0;i<22;i++)rect(W-58+i*2.3,H-11,2,6,i<Math.ceil(left*22)?colors[Math.min(4,Math.floor(i/22*5))]:"#2b323c");
+ // shot clock: one tick per second; the green ones go out first, leaving red as time expires
+ const left=p===null&&timeLeft?timeLeft():1, lit=Math.ceil(left*TICKS-.001);
+ rect(W-105,H-13,100,10,"rgba(10,14,20,.6)");
+ text("CLOCK",W-92,H-10,"#e8ecef");
+ for(let i=0;i<TICKS;i++)rect(W-81+i*3,H-11,2,6,i<lit?"hsl("+Math.round(i/(TICKS-1)*120)+",75%,50%)":"#2b323c");
 }
 
 function draw(now){
@@ -332,9 +331,9 @@ window.Pitch={
   kickAt=performance.now()-(still()?impact+600:0);
  },
  // draw one exact moment (used for testing)
- frame(canvas,points,ms,dir=1){
+ frame(canvas,points,ms,dir=1,left=.7){
   cv=canvas;g=cv.getContext("2d");H=0;size();
-  results=points===null?[]:[points];pts=points;side=dir;revealAt=0;timeLeft=()=>.7;frozen={t:ms};impactCb=null;
+  results=points===null?[]:[points];pts=points;side=dir;revealAt=0;timeLeft=()=>left;frozen={t:ms};impactCb=null;
   draw(ms);frozen=false;
  }
 };
