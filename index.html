@@ -103,7 +103,7 @@ const latest=Math.max(1,Math.round((today-START)/864e5)+1);
 const asked=+new URLSearchParams(location.search).get("day");
 const num=asked>=1&&asked<=latest?Math.floor(asked):latest;
 const QS=window.DAYS[(num-1)%window.DAYS.length];
-const KEY="footyillion-"+num;
+const KEY="footyillion-v2-"+num; // bump the version whenever a day's prompts change
 let state={results:[],deadline:0,started:false};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.results))state=s;}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}};
@@ -145,7 +145,7 @@ function home(){
   el("p",{class:"lead"},"Seven prompts, "+SECONDS+" seconds each. The rarer your answer, the more you score."),
   el("hr"),
   el("ul",{class:"tiers"},...[10,30,60,85,100].map(p=>el("li",null,el("b",null,String(p)),TIERS[p][1]+" "+TIERS[p][0]))),
-  el("p",{class:"tag"},"Men's players from 30 big European clubs. Surnames work, but a shared surname counts as the most famous player."),
+  el("p",{class:"tag"},"Every prompt is about one or two of 17 giant clubs. Surnames work, but a shared surname counts as the most famous player."),
   el("p",{style:"margin-top:20px"},el("button",{on:{click:()=>{state.started=true;save();showPitch();play();window.scrollTo(0,0);}}},"Kick off")));
 }
 
