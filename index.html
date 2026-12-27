@@ -69,7 +69,7 @@ input{flex:1;min-width:0;font:600 18px "Public Sans",sans-serif;padding:12px 14p
 .rank{font:800 16px "Big Shoulders Display",sans-serif;letter-spacing:2px;text-transform:uppercase;padding-top:8px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 .face svg{display:block;margin:4px auto 6px;font-family:"Big Shoulders Display",sans-serif;font-weight:800}
 .who{background:var(--ink);font-size:28px;padding:7px 6px;text-transform:uppercase}
-.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;list-style:none}
+.slots{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;list-style:none}
 .slots li{border:3px dashed var(--green);border-radius:10px;background:rgba(255,255,255,.7);text-align:center;padding:8px 4px;display:flex;flex-direction:column;justify-content:space-between;font:800 18px/1.05 "Big Shoulders Display",sans-serif;overflow-wrap:anywhere}
 .slots small{color:var(--green);font-size:14px;margin-top:4px}
 h3{font-size:22px}
@@ -222,13 +222,13 @@ function play(){
 
 function reveal(i){
  const q=QS[i],r=state.results[i],last=i===QS.length-1;
- const rare=q.a.slice(0,q.k).filter(a=>a[1]===85&&a[0]!==r.name).slice(-3).reverse(); // Worldies among the well-known
+ const rare=r.pts===100?[]:[10,30,60,85].map(p=>q.a.slice(0,q.k).filter(a=>a[1]===p&&a[0]!==r.name).pop()).filter(Boolean); // one well-known player per tier
  const next=el("button",{on:{click:play}},last?"See full time score":"Next prompt");
  screen(dots(-1),el("div",{class:"tag"},q.q),
   el("div",{class:"card pending",style:"margin-top:14px","aria-live":"polite"},
    el("div",{class:"sticker"},el("div",{class:"face t"+r.pts},el("div",{class:"rank"},"+"+r.pts+" ★ "+TIERS[r.pts][0]),shirt(r.name,r.pts),el("div",{class:"who display"},r.name||"No answer"))),
-   rare.length?el("h3",null,"Worldies you could have said"):null,
-   el("ul",{class:"slots"},...rare.map(a=>el("li",null,a[0],el("small",null,"+"+a[1]))))),
+   rare.length?el("h3",null,"You could have said"):null,
+   el("ul",{class:"slots"},...rare.map(a=>el("li",null,a[0],el("small",null,"+"+a[1]+" "+TIERS[a[1]][0]))))),
   next);
  const card=$(".card"),land=()=>card.classList.remove("pending");
  showPitch(true);Pitch.kick(r.pts,scores(),land);
