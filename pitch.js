@@ -219,7 +219,6 @@ function keeper(p,t,L){
   figure(x,y,.82,-side*e*2.15,mix(ready,plant,e),KEEPER);
   if(down>0){
    if(down<400)for(let i=0;i<10;i++)disc(x-side*(12+(i-5)*4*(1+down/300)),L.goalLine-2-rnd(i)*down/45,Math.max(1,3-down/170),"#d8cfae");
-   if(down>250)text("OOPS!",x,L.top+10,"#ffe27a",2,"#1b1d22");
   }
   return;
  }
